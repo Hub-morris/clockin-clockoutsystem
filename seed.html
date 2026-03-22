@@ -1,0 +1,61 @@
+<?php
+require 'config.php';
+
+// Clear existing data (optional)
+$pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
+$pdo->exec("TRUNCATE TABLE timesheets");
+$pdo->exec("TRUNCATE TABLE projects");
+$pdo->exec("TRUNCATE TABLE departments");
+$pdo->exec("TRUNCATE TABLE employees");
+$pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
+
+// --- Departments ---
+$departments = ['IT', 'HR', 'Finance'];
+$dept_ids = [];
+$stmt = $pdo->prepare("INSERT INTO departments (name) VALUES (?)");
+foreach($departments as $d) {
+    $stmt->execute([$d]);
+    $dept_ids[] = $pdo->lastInsertId();
+}
+
+// --- Projects ---
+$projects = [
+    ['Website Redesign', $dept_ids[0]],
+    ['Recruitment Drive', $dept_ids[1]],
+    ['Budget Planning', $dept_ids[2]],
+];
+$proj_ids = [];
+$stmt = $pdo->prepare("INSERT INTO projects (name, department_id) VALUES (?, ?)");
+foreach($projects as $p) {
+    $stmt->execute([$p[0], $p[1]]);
+    $proj_ids[] = $pdo->lastInsertId();
+}
+
+// --- Employees ---
+$employees = [
+    ['Alice Mwangi', 'alice@company.com', '123456', 'employee'],
+    ['Bob Otieno', 'bob@company.com', '123456', 'employee'],
+    ['Carol Njeri', 'carol@company.com', '123456', 'manager'],
+];
+$emp_ids = [];
+$stmt = $pdo->prepare("INSERT INTO employees (name,email,password,role) VALUES (?,?,?,?)");
+foreach($employees as $e) {
+    $hash = password_hash($e[2], PASSWORD_DEFAULT); // hash password
+    $stmt->execute([$e[0], $e[1], $hash, $e[3]]);
+    $emp_ids[] = $pdo->lastInsertId();
+}
+
+// --- Sample Timesheets ---
+$timesheets = [
+    [$emp_ids[0], $proj_ids[0], '2026-03-20', '09:00:00', '17:00:00', 8, 'approved'],
+    [$emp_ids[0], $proj_ids[0], '2026-03-21', '09:15:00', '17:30:00', 8.25, 'approved'],
+    [$emp_ids[1], $proj_ids[1], '2026-03-20', '08:45:00', '16:45:00', 8, 'approved'],
+    [$emp_ids[1], $proj_ids[1], '2026-03-21', '09:00:00', NULL, 0, 'pending'],
+];
+$stmt = $pdo->prepare("INSERT INTO timesheets (employee_id, project_id, date, clock_in, clock_out, hours_worked, status) VALUES (?,?,?,?,?,?,?)");
+foreach($timesheets as $t) {
+    $stmt->execute($t);
+}
+
+echo "Database seeded successfully!";
+?>
